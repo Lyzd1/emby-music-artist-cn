@@ -9,7 +9,7 @@ namespace NeteaseArtist
     internal static class IntroText
     {
         /// <summary>简介最大长度，超长截断，防止把整篇年表写进艺术家简介。</summary>
-        private const int MaxLength = 600;
+        private const int MaxLength = 800;
 
         /// <summary>
         /// 从 QQ shortdesc 中提取“简介：”到“从艺历程：”之间的正文；提取失败时返回 fallback（通常是 ex_info.desc）。
@@ -58,7 +58,17 @@ namespace NeteaseArtist
 
             if (normalized.Length > MaxLength)
             {
-                normalized = normalized.Substring(0, MaxLength).TrimEnd() + "…";
+                // 尽量在句号或换行处截断，避免把句子切断。
+                var cut = Math.Max(
+                    normalized.LastIndexOf('。', MaxLength - 1),
+                    normalized.LastIndexOf('\n', MaxLength - 1));
+
+                if (cut < MaxLength / 2)
+                {
+                    cut = MaxLength - 1;
+                }
+
+                normalized = normalized.Substring(0, cut + 1).TrimEnd() + "…";
             }
 
             return normalized;
