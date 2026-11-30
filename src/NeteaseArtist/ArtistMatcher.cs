@@ -116,7 +116,8 @@ namespace NeteaseArtist
         }
 
         /// <summary>
-        /// 取大图地址：优先 picUrl，其次 cover，最后 img1v1Url（仅兜底）。
+        /// 取头像地址：优先 img1v1Url（网易云 App 显示的方形艺人头像，1152×1152），
+        /// 其次 picUrl（旧版横向图，799×649），最后 cover。
         /// </summary>
         public static string PickImageUrl(NeteaseArtistDto artist)
         {
@@ -125,17 +126,17 @@ namespace NeteaseArtist
                 return null;
             }
 
+            if (!string.IsNullOrWhiteSpace(artist.img1v1Url))
+            {
+                return artist.img1v1Url;
+            }
+
             if (!string.IsNullOrWhiteSpace(artist.picUrl))
             {
                 return artist.picUrl;
             }
 
-            if (!string.IsNullOrWhiteSpace(artist.cover))
-            {
-                return artist.cover;
-            }
-
-            return artist.img1v1Url;
+            return artist.cover;
         }
 
         private static IEnumerable<string> GetAliases(NeteaseArtistDto artist)

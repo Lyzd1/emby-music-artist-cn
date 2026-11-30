@@ -87,13 +87,14 @@ $PWD/src/NeteaseArtist/bin/Release/netstandard2.0/NeteaseArtist.dll
 - **网易云择优**：完全同名 100 → 别名完全匹配 90 → 主名包含 70 → 按 `albumSize` / `musicSize` 降序兜底。
   实测「优里」按库内名会被“余优里”“宮内優里”等包含关系误判，因此先解析 QQ 拿到歌手名（如「優里 (ゆうり)」），
   生成 `优里 / 優里 (ゆうり) / 優里 / ゆうり` 多目标名再匹配，使网易云的「優里」以同名 100 分命中。
-- **QQ 详情**：请求艺人页 SSR HTML，提取 `window.__INITIAL_DATA__` 的 `singerDetail`，取 `shortdesc`（优先）与 `ex_info.desc`（兜底）、`pic.pic`。
-- **简介语言择优**：同时取两源简介，按 **中文 > 英文 > 其他** 选第一档；同语言取更长文本；都为空则不写 `Overview`。
+- **QQ 详情**：请求艺人页 SSR HTML，提取 `window.__INITIAL_DATA__` 的 `singerDetail`；简介只取 `shortdesc` 中「简介：」到「从艺历程：」之间那一段（取不到时回退 `ex_info.desc`），不写资料卡与年表；图片取 `pic.pic`。
+- **简介语言择优**：同时取两源简介（网易云 `briefDesc` / QQ「简介：」段），按 **中文 > 英文 > 其他** 选第一档；同语言网易云优先；单条超过 600 字截断；都为空则不写 `Overview`。
+  实测长度：陈婧霏 77 字（网易云「艺人简介」原文）、优里 112 字（QQ 中文简介）。
   - 中文：CJK 汉字数 ≥ 20 且占比 ≥ 15%
   - 英文：无 CJK、无假名，ASCII 字母占比 ≥ 60%
   - 其他：其余（如日文）
   - 日志固定输出：`[NeteaseArtist] 简介来源=Netease|QQ 语言=zh|en|other 长度=N`
-- **图片**：网易云 `picUrl` 优先（追加 `?param=800y800` 取大图）；为空时回退 QQ 的 `T001R300x300` 头像。只返回 1 张 Primary。
+- **图片**：网易云 `img1v1Url` 优先（App 显示的正方形艺人头像 1152×1152），其次 `picUrl`（旧横向图）；为空时回退 QQ 的 `T001R300x300` 头像。只返回 1 张 Primary。
 - **ProviderIds**：两个都写（`NeteaseArtist` 数值 id / `QQMusicSinger` mid），下次改元数据无需再搜索。
 - **健壮性**：所有网络 / JSON 异常均被捕获，以 `_logger.ErrorException` 记录并返回空结果；10 秒超时；无任何 token / cookie。
 

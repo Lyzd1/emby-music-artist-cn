@@ -91,11 +91,11 @@ namespace NeteaseArtist
 
                 var detail = await _netease.GetArtistDetailAsync(id, cancellationToken).ConfigureAwait(false);
 
-                // 图片只认 picUrl（大图），不回退 img1v1Url。
-                var picUrl = detail != null ? detail.picUrl : null;
+                // 头像优先 img1v1Url（网易云 App 显示的方形头像），其次 picUrl。
+                var picUrl = detail != null ? ArtistMatcher.PickImageUrl(detail) : null;
                 if (string.IsNullOrWhiteSpace(picUrl) && searchHit != null)
                 {
-                    picUrl = searchHit.picUrl;
+                    picUrl = ArtistMatcher.PickImageUrl(searchHit);
                 }
 
                 return new NeteaseArtistLookup

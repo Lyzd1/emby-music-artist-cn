@@ -90,7 +90,8 @@ namespace NeteaseArtist
     }
 
     /// <summary>
-    /// 简介择优：中文 &gt; 英文 &gt; 其他；同语言取更长的文本；长度相同保留先加入者（网易云优先）。
+    /// 简介择优：中文 &gt; 英文 &gt; 其他；同语言保留先加入者（网易云 briefDesc 优先，其次 QQ 简介段），
+    /// 同时忽略过短（&lt; 30 字）的候选。
     /// </summary>
     internal static class OverviewSelector
     {
@@ -110,7 +111,12 @@ namespace NeteaseArtist
                 var rank = (int)candidate.Language;
                 var length = candidate.Text.Length;
 
-                if (rank < bestRank || (rank == bestRank && length > bestLength))
+                if (length < 30)
+                {
+                    continue;
+                }
+
+                if (rank < bestRank || (rank == bestRank && bestLength < 0))
                 {
                     best = candidate;
                     bestRank = rank;

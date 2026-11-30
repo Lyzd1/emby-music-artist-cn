@@ -128,14 +128,27 @@ namespace NeteaseArtist
                 }
 
                 var candidates = new List<OverviewCandidate>();
-                if (netease != null && netease.Detail != null && !string.IsNullOrWhiteSpace(netease.Detail.briefDesc))
+
+                // 网易云只用 briefDesc（简短官方简介），不使用 introduction（长篇年表）。
+                if (netease != null && netease.Detail != null)
                 {
-                    candidates.Add(new OverviewCandidate("Netease", netease.Detail.briefDesc.Trim()));
+                    var neteaseIntro = IntroText.Trim(netease.Detail.briefDesc);
+                    if (!string.IsNullOrWhiteSpace(neteaseIntro))
+                    {
+                        candidates.Add(new OverviewCandidate("Netease", neteaseIntro));
+                    }
                 }
 
-                if (qq != null && qq.Detail != null && !string.IsNullOrWhiteSpace(qq.Detail.shortdesc))
+                // QQ 的 shortdesc 是“资料卡 + 简介 + 从艺历程”的拼接，只取“简介：”那一段；
+                // 取不到时退回 ex_info.desc（官方短简介）。
+                if (qq != null && qq.Detail != null)
                 {
-                    candidates.Add(new OverviewCandidate("QQ", qq.Detail.shortdesc));
+                    var qqFallback = qq.Detail.ex_info != null ? qq.Detail.ex_info.desc : null;
+                    var qqIntro = IntroText.FromQqShortDesc(qq.Detail.shortdesc, qqFallback);
+                    if (!string.IsNullOrWhiteSpace(qqIntro))
+                    {
+                        candidates.Add(new OverviewCandidate("QQ", qqIntro));
+                    }
                 }
 
                 var chosen = OverviewSelector.Select(candidates);

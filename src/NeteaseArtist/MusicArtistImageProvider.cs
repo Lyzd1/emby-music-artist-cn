@@ -69,8 +69,10 @@ namespace NeteaseArtist
 
                 if (netease != null && !string.IsNullOrWhiteSpace(netease.PicUrl))
                 {
-                    // 网易云 picUrl 追加 param=800y800 取更大图。
-                    url = AppendParameter(netease.PicUrl, "param=800y800");
+                    // img1v1Url 本身是 1152×1152 原图，直接使用；picUrl 为旧横向图时才追加缩放参数。
+                    url = netease.PicUrl.IndexOf("img1v1", StringComparison.OrdinalIgnoreCase) >= 0
+                        ? netease.PicUrl
+                        : AppendParameter(netease.PicUrl, "param=800y800");
                     source = "Netease";
                 }
                 else if (qq != null && !string.IsNullOrWhiteSpace(qq.PicUrl))
