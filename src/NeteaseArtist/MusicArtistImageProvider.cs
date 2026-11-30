@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MediaBrowser.Common.Net;
@@ -64,41 +65,76 @@ namespace NeteaseArtist
                 var matchTargets = NameVariantBuilder.Build(name, qq != null ? qq.Name : null);
                 var netease = await _resolver.LoadNeteaseAsync(neteaseId, name, matchTargets, cancellationToken).ConfigureAwait(false);
 
-                string url = null;
-                string source = null;
+                var images = new List<RemoteImageInfo>();
+                var detail = netease != null ? netease.Detail : null;
 
-                if (netease != null && !string.IsNullOrWhiteSpace(netease.PicUrl))
+                // 网易云同一艺人有两张图：img1v1Url（App 显示的方形头像）与 picUrl（旧横向图）。
+                // picId / img1v1Id 是递增的图片编号，值越大代表上传越新。
+                var candidates = new List<KeyValuePair<string, long>>();
+                if (detail != null)
                 {
-                    // img1v1Url 本身是 1152×1152 原图，直接使用；picUrl 为旧横向图时才追加缩放参数。
-                    url = netease.PicUrl.IndexOf("img1v1", StringComparison.OrdinalIgnoreCase) >= 0
-                        ? netease.PicUrl
-                        : AppendParameter(netease.PicUrl, "param=800y800");
-                    source = "Netease";
+                    if (!string.IsNullOrWhiteSpace(detail.img1v1Url))
+                    {
+                        candidates.Add(new KeyValuePair<string, long>(detail.img1v1Url, detail.img1v1Id));
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(detail.picUrl))
+                    {
+                        candidates.Add(new KeyValuePair<string, long>(detail.picUrl, detail.picId));
+                    }
                 }
-                else if (qq != null && !string.IsNullOrWhiteSpace(qq.PicUrl))
+                else if (netease != null && !string.IsNullOrWhiteSpace(netease.PicUrl))
                 {
-                    url = qq.PicUrl;
-                    source = "QQ";
+                    candidates.Add(new KeyValuePair<string, long>(netease.PicUrl, 0));
                 }
 
-                if (string.IsNullOrWhiteSpace(url))
+                // 最新在前；编号相同或缺失时保持加入顺序（img1v1 先）。Enby 自动刮削取第一张。
+                foreach (var candidate in candidates.OrderByDescending(c => c.Value))
                 {
-                    _logger.Info("[NeteaseArtist] 未找到可用艺术家图片: {0}", name);
-                    return new List<RemoteImageInfo>();
-                }
+                    var raw = candidate.Key;
+                    var url = raw.IndexOf("img1v1", StringComparison.OrdinalIgnoreCase) >= 0
+                        ? raw
+                        : AppendParameter(raw, "param=800y800");
 
-                _logger.Info("[NeteaseArtist] 图片来源={0} url={1}", source, url);
+                    if (images.Any(i => string.Equals(i.Url, url, StringComparison.Ordinal)))
+                    {
+                        continue;
+                    }
 
-                return new List<RemoteImageInfo>
-                {
-                    new RemoteImageInfo
+                    images.Add(new RemoteImageInfo
                     {
                         Url = url,
                         Type = ImageType.Primary,
                         ProviderName = Name,
                         Language = "zh"
+                    });
+                }
+
+                // QQ 头像没有可靠的时间信息，排在网易云之后，仅在搜索结果里供手动挑选。
+                if (qq != null && !string.IsNullOrWhiteSpace(qq.PicUrl))
+                {
+                    var qqUrl = qq.PicUrl;
+                    if (!images.Any(i => string.Equals(i.Url, qqUrl, StringComparison.Ordinal)))
+                    {
+                        images.Add(new RemoteImageInfo
+                        {
+                            Url = qqUrl,
+                            Type = ImageType.Primary,
+                            ProviderName = Name,
+                            Language = "zh"
+                        });
                     }
-                };
+                }
+
+                if (images.Count == 0)
+                {
+                    _logger.Info("[NeteaseArtist] 未找到可用艺术家图片: {0}", name);
+                    return images;
+                }
+
+                _logger.Info("[NeteaseArtist] 图片候选={0} 张，首张(自动刮削)={1}", images.Count, images[0].Url);
+
+                return images;
             }
             catch (Exception ex)
             {

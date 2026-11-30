@@ -40,9 +40,15 @@ namespace NeteaseArtist.Models
         public string picUrl { get; set; }
 
         /// <summary>
-        /// 1:1 小图，仅作兜底。
+        /// 1:1 方形头像（App 显示的那张），通常比 picUrl 更新。
         /// </summary>
         public string img1v1Url { get; set; }
+
+        /// <summary>picUrl 对应的图片 id（网易云递增编号，越大越新）。</summary>
+        public long picId { get; set; }
+
+        /// <summary>img1v1Url 对应的图片 id（网易云递增编号，越大越新）。</summary>
+        public long img1v1Id { get; set; }
 
         /// <summary>
         /// 详情接口中有时使用 cover 字段。

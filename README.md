@@ -94,7 +94,9 @@ $PWD/src/NeteaseArtist/bin/Release/netstandard2.0/NeteaseArtist.dll
   - 英文：无 CJK、无假名，ASCII 字母占比 ≥ 60%
   - 其他：其余（如日文）
   - 日志固定输出：`[NeteaseArtist] 简介来源=Netease|QQ 语言=zh|en|other 长度=N`
-- **图片**：网易云 `img1v1Url` 优先（App 显示的正方形艺人头像 1152×1152），其次 `picUrl`（旧横向图）；为空时回退 QQ 的 `T001R300x300` 头像。只返回 1 张 Primary。
+- **图片**：一次返回多个候选（网易云 `img1v1Url` + `picUrl` + QQ 头像），以便在「艺术家 → 编辑图片 → 搜索图片」里手动挑选；
+  **自动刮削取第一张**，排序按网易云图片编号 `img1v1Id` / `picId` 降序（编号越大代表上传越新），QQ 图排在最后。
+  实测陈婧霏与优里各返回 3 张，首张均为最新头像。
 - **ProviderIds**：两个都写（`NeteaseArtist` 数值 id / `QQMusicSinger` mid），下次改元数据无需再搜索。
 - **健壮性**：所有网络 / JSON 异常均被捕获，以 `_logger.ErrorException` 记录并返回空结果；10 秒超时；无任何 token / cookie。
 
