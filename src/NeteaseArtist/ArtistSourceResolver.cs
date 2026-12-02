@@ -64,6 +64,13 @@ namespace NeteaseArtist
 
                 if (!string.IsNullOrWhiteSpace(id))
                 {
+                    NeteaseArtistLookup cached;
+                    if (LookupCache<NeteaseArtistLookup>.TryGet(NeteaseCacheKey(id), out cached))
+                    {
+                        _logger.Info("[NeteaseArtist] 缓存命中网易云详情: name={0}, id={1}，跳过网络请求", name, id);
+                        return cached;
+                    }
+
                     _logger.Info("[NeteaseArtist] 使用已有网易云 ProviderId: name={0}, id={1}", name, id);
                 }
                 else
@@ -98,12 +105,15 @@ namespace NeteaseArtist
                     picUrl = ArtistMatcher.PickImageUrl(searchHit);
                 }
 
-                return new NeteaseArtistLookup
+                var lookup = new NeteaseArtistLookup
                 {
                     Id = id,
                     Detail = detail,
                     PicUrl = picUrl
                 };
+
+                LookupCache<NeteaseArtistLookup>.Set(NeteaseCacheKey(id), lookup);
+                return lookup;
             }
             catch (Exception ex)
             {
@@ -121,6 +131,13 @@ namespace NeteaseArtist
 
                 if (!string.IsNullOrWhiteSpace(mid))
                 {
+                    QqSingerLookup cached;
+                    if (LookupCache<QqSingerLookup>.TryGet(QqCacheKey(mid), out cached))
+                    {
+                        _logger.Info("[NeteaseArtist] 缓存命中 QQ 歌手详情: name={0}, mid={1}，跳过网络请求", name, mid);
+                        return cached;
+                    }
+
                     _logger.Info("[NeteaseArtist] 使用已有 QQMusicSinger ProviderId: name={0}, mid={1}", name, mid);
                 }
                 else
@@ -156,19 +173,32 @@ namespace NeteaseArtist
                     ? detail.basic_info.name
                     : (searchHit != null ? searchHit.name : null);
 
-                return new QqSingerLookup
+                var lookup = new QqSingerLookup
                 {
                     Mid = mid,
                     Name = qqName,
                     Detail = detail,
                     PicUrl = picUrl
                 };
+
+                LookupCache<QqSingerLookup>.Set(QqCacheKey(mid), lookup);
+                return lookup;
             }
             catch (Exception ex)
             {
                 _logger.ErrorException("[NeteaseArtist] QQ 获取失败: {0}", ex, name);
                 return null;
             }
+        }
+
+        private static string NeteaseCacheKey(string id)
+        {
+            return string.IsNullOrWhiteSpace(id) ? null : "netease:" + id;
+        }
+
+        private static string QqCacheKey(string mid)
+        {
+            return string.IsNullOrWhiteSpace(mid) ? null : "qq:" + mid;
         }
     }
 }
